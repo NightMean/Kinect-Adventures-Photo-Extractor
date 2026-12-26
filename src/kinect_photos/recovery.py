@@ -8,8 +8,8 @@ import os
 from pathlib import Path
 import re
 import stat
-import tempfile
 from typing import Callable, TYPE_CHECKING
+from uuid import uuid4
 
 from .jpeg import MAX_FILE_BYTES, Photo, scan_jpegs
 
@@ -64,6 +64,8 @@ def is_photo_candidate(name: str, header: bytes) -> bool:
     lower = name.casefold()
     if lower == 'gameprogress' or lower.startswith('souvenirrecording'):
         return False
+    if lower.endswith('.jpg') and header[:2] == b'\xff\xd8':
+        return False  # A photo from an earlier export, not a save file.
     return lower.startswith('pm9_') or (
         header[:4] in (b'CON ', b'LIVE', b'PIRS')
         and header[0x360:0x364] == TITLE_ID
@@ -71,9 +73,10 @@ def is_photo_candidate(name: str, header: bytes) -> bool:
 
 
 def _reparse(path: Path) -> bool:
+    # OneDrive files are reparse points too, but they are not links.
     info = path.lstat()
-    return stat.S_ISLNK(info.st_mode) or bool(
-        getattr(info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0)
+    return stat.S_ISLNK(info.st_mode) or (
+        getattr(info, 'st_reparse_tag', 0) == getattr(stat, 'IO_REPARSE_TAG_MOUNT_POINT', None)
     )
 
 
@@ -177,8 +180,10 @@ def _publish(output: Path, stem: str, extension: str, data: bytes) -> tuple[str,
             except OSError:
                 pass  # An unreadable collision is preserved; publication chooses another name.
             if temp is None:
-                with tempfile.NamedTemporaryFile(prefix='.kinect-', suffix='.tmp', dir=output, delete=False) as stream:
-                    temp = Path(stream.name)
+                # Not tempfile: it retries for hours in a Windows folder without write
+                # permission, and it makes the photos private to one user elsewhere.
+                temp = output / f'.kinect-{uuid4().hex}.tmp'
+                with temp.open('xb') as stream:
                     stream.write(data)
                     stream.flush()
                     os.fsync(stream.fileno())
@@ -191,6 +196,14 @@ def _publish(output: Path, stem: str, extension: str, data: bytes) -> tuple[str,
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)
+
+
+def _prepare_output(output: Path) -> None:
+    """Create the folder and fail at once, not once per photo, if it is not writable."""
+    output.mkdir(parents=True, exist_ok=True)
+    probe = output / f'.kinect-{uuid4().hex}.tmp'
+    probe.open('xb').close()
+    probe.unlink()
 
 
 def _save_photo(output: Path, source_name: str, number: int, photo: Photo, data: bytes,
@@ -221,7 +234,7 @@ def recover_folder(input_folder: Path, output_folder: Path, *, version: str = ''
         raise ValueError('input_folder_missing')
     if root == output:
         raise ValueError('same_folders')
-    output.mkdir(parents=True, exist_ok=True)
+    _prepare_output(output)
     found = discover(root, output)
     report = RecoveryReport(version=version, inspected=found.inspected,
                             discovery_issues=found.issues, discovery_issue_count=found.issue_count)
@@ -267,7 +280,7 @@ def recover_selection(catalog: 'PhotoCatalog', selected: tuple[int, ...], output
     output = output_folder.resolve()
     if output == catalog.root:
         raise ValueError('same_folders')
-    output.mkdir(parents=True, exist_ok=True)
+    _prepare_output(output)
     report = RecoveryReport(version=version, inspected=catalog.inspected,
                             discovery_issues=catalog.discovery_issues,
                             discovery_issue_count=catalog.discovery_issue_count)
@@ -282,6 +295,7 @@ def recover_selection(catalog: 'PhotoCatalog', selected: tuple[int, ...], output
             break
         source = entries[0].source
         record = FileResult(source.relative)
+        handled = 0
         try:
             data = read_source(source)
             for entry in entries:
@@ -289,20 +303,23 @@ def recover_selection(catalog: 'PhotoCatalog', selected: tuple[int, ...], output
                     report.cancelled = True
                     break
                 capture_date = entry.date if embed_dates and entry.date_source == 'filename' else None
-                _save_photo(output, source.path.name, entry.number, entry.image, data, record, report, capture_date)
-                done += 1
+                try:
+                    _save_photo(output, source.path.name, entry.number, entry.image, data, record, report, capture_date)
+                except ValueError as exc:
+                    record.error = str(exc)  # The other photos in this save can still be good.
+                handled += 1
                 if progress:
-                    progress(done, len(indices))
+                    progress(done + handled, len(indices))
         except ValueError as exc:
             record.error = str(exc)
         except OSError:
             record.error = 'file_io_error'
         if record.error:
             report.failed += 1
-            done += len(entries) - len(record.photos)
-            if progress:
-                progress(done, len(indices))
         report.files.append(record)
+        done += len(entries)
+        if progress and handled < len(entries) and not report.cancelled:
+            progress(done, len(indices))
         if report.cancelled:
             break
     payload = asdict(report)

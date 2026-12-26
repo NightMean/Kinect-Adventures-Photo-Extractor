@@ -56,6 +56,17 @@ class CatalogTests(unittest.TestCase):
         again, _ = recover_selection(catalog, (1,), self.output)
         self.assertEqual((again.recovered, again.existing), (0, 1))
 
+    def test_unusable_metadata_does_not_block_other_photos_in_the_save(self):
+        bad = JPEG[:2] + b'\xff\xe1\x00\x0cExif\x00\x00XXXX' + JPEG[2:]
+        self.write('PM9_0_2010_12_28_17_54_36_57', bad + JPEG)
+        catalog = scan_folder(self.input)
+        progress = []
+        report, _ = recover_selection(catalog, (0, 1), self.output, embed_dates=True,
+                                      progress=lambda current, total: progress.append((current, total)))
+        self.assertEqual((report.recovered, report.failed), (1, 1))
+        self.assertEqual(report.files[0].error, 'metadata_invalid')
+        self.assertEqual(progress, [(1, 2), (2, 2)])
+
     def test_changed_source_is_rejected_before_preview_and_export(self):
         source = self.write('PM9_one', JPEG)
         catalog = scan_folder(self.input)

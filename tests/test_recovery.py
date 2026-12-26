@@ -4,6 +4,7 @@ import errno
 import json
 import os
 from pathlib import Path
+import stat
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -114,6 +115,21 @@ class RecoveryTests(unittest.TestCase):
                     _publish(self.output, 'other', '.jpg', JPEG)
         self.assertEqual({p.name: p.read_bytes() for p in self.output.iterdir()},
                          {'test.jpg': b'precious existing file', 'test_2.jpg': JPEG})
+
+    def test_folder_without_write_permission_fails_at_once(self):
+        self.output.mkdir()
+        with patch('pathlib.Path.open', side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                _publish(self.output, 'test', '.jpg', JPEG)
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX permissions')
+    def test_photos_get_normal_file_permissions(self):
+        self.write('PM9_one', JPEG)
+        recover_folder(self.input, self.output)
+        normal = self.root / 'normal'
+        normal.touch()
+        self.assertEqual(stat.S_IMODE((self.output / 'PM9_one.jpg').stat().st_mode),
+                         stat.S_IMODE(normal.stat().st_mode))
 
     def test_partial_file_error_keeps_good_photos_and_report(self):
         self.write('PM9_good', JPEG)
