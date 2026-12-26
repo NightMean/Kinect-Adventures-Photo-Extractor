@@ -12,6 +12,9 @@ jobs:
           - os: ubuntu-24.04
             python: '3.13'
             gui: true
+          - os: macos-latest
+            python: '3.13'
+            gui: true
           - os: windows-latest
             python: '3.13'
             gui: true

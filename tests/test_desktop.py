@@ -1,6 +1,7 @@
 """GUI integration: real native widgets, event bindings, worker and files."""
 
 import base64
+from concurrent.futures import wait
 import importlib.util
 import json
 import os
@@ -20,7 +21,8 @@ class DesktopTests(unittest.TestCase):
     def test_browse_preview_checkboxes_and_selected_export(self):
         import wx
         from kinect_photos.desktop import MainFrame
-        self.app = wx.App.Get() or wx.App(False)
+        from kinect_photos.gui import create_app
+        self.app = create_app()
         frame = MainFrame()
         messages = []
         def pump(condition):
@@ -76,6 +78,14 @@ class DesktopTests(unittest.TestCase):
                 frame.photo_list.apply_check(1, False)
                 frame.photo_list.apply_check(2, False, shift=True)
                 self.assertEqual(frame.photo_list.view.checked_indices, set())
+                if sys.platform != 'win32':
+                    shift_click = wx.MouseEvent(wx.wxEVT_LEFT_DOWN)
+                    row = frame.photo_list.GetItemRect(2)
+                    shift_click.SetPosition(wx.Point(row.x + 10, row.y + row.height // 2))
+                    shift_click.SetShiftDown(True)
+                    frame.photo_list.GetEventHandler().ProcessEvent(shift_click)
+                    self.assertEqual(frame.photo_list.view.checked_indices, {1, 2})
+                    frame.photo_list.select_all(False)
                 frame.photo_list.CheckItem(1, True)
                 frame.photo_list.CheckItem(2, True)
                 wx.Yield()
@@ -139,6 +149,6 @@ class DesktopTests(unittest.TestCase):
                             self.assertLessEqual(abs(child.Position.x + child.Size.width / 2 - about.ClientSize.width / 2), 2)
         finally:
             if frame.jobs.preview:
-                frame.jobs.preview.result(timeout=5)
+                wait([frame.jobs.preview], timeout=5)  # The app may have cancelled it.
             frame.Close()
             wx.Yield()

@@ -9,6 +9,16 @@ from .identity import app_identity
 from .recovery import recover_folder
 
 
+def create_app():
+    """Create the wx application with the light colours that the window is designed for."""
+    import wx
+
+    app = wx.App(False)
+    app.SetAppName(TEXT['app_title'])
+    app.SetAppearance(wx.App.Appearance.Light)
+    return app
+
+
 def launch() -> int:
     identity = app_identity()
     if len(sys.argv) > 1:
@@ -30,11 +40,9 @@ def launch() -> int:
         if not report.recovered and not report.existing:
             print(TEXT['no_photos'])
         return 0 if report.recovered + report.existing and not report.failed and not report.discovery_issue_count else 1
-    import wx
     from .desktop import MainFrame
 
-    app = wx.App(False)
-    app.SetAppName(TEXT['app_title'])
+    app = create_app()
     frame = MainFrame()
     frame.Show()
     app.MainLoop()

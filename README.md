@@ -51,9 +51,25 @@ Download [`KA_Photo_Extractor.exe` from the latest release](https://github.com/N
 Requires a 64-bit Intel or AMD PC with Ubuntu 24.04 or newer. Install the app once:
 
 ```sh
-sudo apt install git python3-venv libgtk-3-0 libsdl2-2.0-0 libnotify4 libcurl4 libxtst6
+sudo apt install python3-venv libgtk-3-0 libsdl2-2.0-0 libnotify4 libcurl4 libxtst6
 python3 -m venv ~/kinect-photos
-~/kinect-photos/bin/pip install "kinect-adventures-photo-extractor[gui] @ git+https://github.com/NightMean/Kinect-Adventures-Photo-Extractor.git"
+~/kinect-photos/bin/pip install "kinect-adventures-photo-extractor[gui] @ https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/archive/refs/heads/main.zip"
+```
+
+Then start it and follow the same steps as in the Windows app:
+
+```sh
+~/kinect-photos/bin/kinect-photos-gui
+```
+
+### macOS app
+
+Requires Python 3.11 or newer from [python.org](https://www.python.org/downloads/macos/).
+Open Terminal and install the app once:
+
+```sh
+python3 -m venv ~/kinect-photos
+~/kinect-photos/bin/pip install "kinect-adventures-photo-extractor[gui] @ https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/archive/refs/heads/main.zip"
 ```
 
 Then start it and follow the same steps as in the Windows app:
@@ -150,7 +166,7 @@ python -m kinect_photos --help
 - Preview decoding is optional. A photo that cannot be previewed may still be
   recoverable as a complete JPEG.
 - Only Windows has a ready-made download. The Linux app is tested on Ubuntu
-  24.04. The macOS app has not been verified.
+  24.04, and the macOS app on macOS 13 with an Intel processor.
 
 ## Contributing
 

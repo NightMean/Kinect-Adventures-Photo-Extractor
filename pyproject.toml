@@ -10,8 +10,8 @@ requires-python = ">=3.10"
 license = {text = "MIT"}
 
 [project.optional-dependencies]
-gui = ["wxPython>=4.2.3,<5", "Pillow>=10,<14"]
-build = ["wxPython>=4.2.3,<5", "Pillow>=10,<14", "PyInstaller>=6.16,<7"]
+gui = ["wxPython>=4.3,<5", "Pillow>=10,<14"]
+build = ["wxPython>=4.3,<5", "Pillow>=10,<14", "PyInstaller>=6.16,<7"]
 
 [project.scripts]
 kinect-photos = "kinect_photos.cli:main"

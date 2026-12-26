@@ -28,6 +28,11 @@ class PhotoList(wx.ListCtrl):
         self.Bind(wx.EVT_LIST_ITEM_UNCHECKED, self._checked)
         self.Bind(wx.EVT_LIST_ITEM_FOCUSED, self._focused)
         self.Bind(wx.EVT_KEY_DOWN, self._key)
+        if wx.Platform != '__WXMSW__':
+            # A dark GTK theme stays dark in light mode; keep the text readable on the light rows.
+            self.SetBackgroundColour('#ffffff')
+            self.SetTextColour(INK)
+            self.Bind(wx.EVT_LEFT_DOWN, self._range_click)
         self.Bind(wx.EVT_LIST_COL_CLICK, self._sort)
 
     def OnGetItemText(self, item, column):
@@ -66,6 +71,14 @@ class PhotoList(wx.ListCtrl):
         if 0 <= index < len(self.view.rows):
             self.apply_check(index, event.GetEventType() == wx.EVT_LIST_ITEM_CHECKED.typeId,
                              wx.GetKeyState(wx.WXK_SHIFT))
+
+    def _range_click(self, event):
+        # The list on Linux and macOS ignores Shift-clicks on a checkbox.
+        index, flags = self.HitTest(event.GetPosition())
+        if event.ShiftDown() and index >= 0 and flags & wx.LIST_HITTEST_ONITEMSTATEICON:
+            self.apply_check(index, index not in self.view.selection.checked, shift=True)
+        else:
+            event.Skip()
 
     def _focused(self, event):
         index = event.GetIndex()
