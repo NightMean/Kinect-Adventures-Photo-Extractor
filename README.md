@@ -9,6 +9,15 @@
     <a href="#how-to-use"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-blue?style=flat" alt="Platforms: Windows, Linux and macOS" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/NightMean/kinect-adventures-photo-extractor?style=flat" alt="License" /></a>
   </div>
+
+  <p>
+    <a href="#features">Features</a> ·
+    <a href="#screenshots">Screenshots</a> ·
+    <a href="#how-to-use">Download</a> ·
+    <a href="#copy-files-from-your-xbox-360">Copy files from your Xbox</a> ·
+    <a href="#limitations">Limitations</a> ·
+    <a href="#contributing">Contributing</a>
+  </p>
 </div>
 
 ## What it is
