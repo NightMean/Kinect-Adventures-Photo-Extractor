@@ -9,27 +9,30 @@ import sys
 import zipfile
 
 from .jpeg import MAX_FILE_BYTES, scan_jpegs
+from .recovery import discover
 
 TEXT = json.loads(resources.files('kinect_photos').joinpath('messages.json').read_text('utf-8'))
 
 
-def _inputs(paths: list[str], recursive: bool) -> list[Path]:
+def _inputs(paths: list[str], recursive: bool) -> tuple[list[Path], int]:
+    """Return the files to read, and how many files or folders could not be inspected."""
     found: dict[Path, None] = {}
+    issues = 0
     for value in paths:
         path = Path(value).resolve()
         if path.is_dir():
             if not recursive:
                 raise ValueError(TEXT['input_directory'].format(path=path))
-            for item in sorted(path.rglob('*')):
-                if item.is_file() and not item.is_symlink():
-                    found[item.resolve()] = None
+            result = discover(path)
+            found.update(dict.fromkeys(result.files))
+            issues += result.issue_count
         elif path.is_file():
             found[path] = None
         else:
             raise ValueError(TEXT['input_missing'].format(path=path))
     if not found:
         raise ValueError(TEXT['no_inputs'])
-    return list(found)
+    return list(found), issues
 
 
 def _stem(name: str) -> str:
@@ -38,7 +41,7 @@ def _stem(name: str) -> str:
 
 
 def extract(paths: list[Path], output: Path) -> dict:
-    """Write a new ZIP and a path-redacted manifest; preserve all source bytes."""
+    """Write a new ZIP and a path-redacted manifest, unless there are no photos."""
     report = {'schema_version': 1, 'photos': 0, 'files': [], 'skipped': 0, 'failed': 0}
     with output.open('xb') as stream:
         completed = False
@@ -70,7 +73,7 @@ def extract(paths: list[Path], output: Path) -> dict:
                         report['failed'] += 1
                     report['files'].append(record)
                 archive.writestr('manifest.json', json.dumps(report, ensure_ascii=True, indent=2))
-            completed = True
+            completed = report['photos'] > 0
         finally:
             if not completed:
                 stream.close()
@@ -87,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
                         version=metadata.version('kinect-adventures-photo-extractor'))
     args = parser.parse_args(argv)
     try:
-        paths = _inputs(args.inputs, args.recursive)
+        paths, issues = _inputs(args.inputs, args.recursive)
         output = args.output.resolve()
         if output in paths:
             raise ValueError(TEXT['output_in_inputs'])
@@ -96,16 +99,24 @@ def main(argv: list[str] | None = None) -> int:
         print(TEXT['error'].format(detail=TEXT['output_exists'].format(path=args.output)), file=sys.stderr)
         return 1
     except (OSError, ValueError) as exc:
-        print(TEXT['error'].format(detail=exc), file=sys.stderr)
+        print(TEXT['error'].format(detail=TEXT.get(str(exc), exc)), file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         print(TEXT['cancelled'], file=sys.stderr)
         return 130
+    if hasattr(sys.stdout, 'reconfigure'):
+        # A redirected Windows console cannot encode every path.
+        sys.stdout.reconfigure(errors='backslashreplace')
     print(TEXT['summary'].format(photos=report['photos'], files=len(paths),
-                               skipped=report['skipped'], failed=report['failed'], path=output))
+                               skipped=report['skipped'], failed=report['failed'],
+                               path=output if report['photos'] else TEXT['zip_not_created']))
     if report['skipped']:
         print(TEXT['no_photos'], file=sys.stderr)
+    if issues:
+        print(TEXT['input_issues'].format(count=issues), file=sys.stderr)
     for record in report['files']:
+        if record['rejected_candidates']:
+            print(f"{record['source']}: {TEXT['damaged_photos'].format(count=record['rejected_candidates'])}", file=sys.stderr)
         if 'error' in record:
             print(f"{record['source']}: {TEXT[record['error']]}", file=sys.stderr)
-    return 2 if report['failed'] else (0 if report['photos'] else 1)
+    return 2 if report['failed'] or issues else (0 if report['photos'] else 1)

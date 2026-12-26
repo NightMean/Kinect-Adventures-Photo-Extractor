@@ -89,10 +89,12 @@ class CliTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_recursive_inputs_and_duplicates(self):
-        self.assertEqual(_inputs([str(self.source), str(self.source)], False), [self.source])
+        self.assertEqual(_inputs([str(self.source), str(self.source)], False), ([self.source], 0))
         with self.assertRaisesRegex(ValueError, 'requires --recursive'):
             _inputs([str(self.root)], False)
-        self.assertEqual(_inputs([str(self.root)], True), [self.source])
+        for name in ('holiday.jpg', 'SouvenirRecording1', 'PM9_old_export.jpg'):
+            (self.root / name).write_bytes(self.data)
+        self.assertEqual(_inputs([str(self.root)], True), ([self.source], 0))
 
 
 if __name__ == '__main__':
