@@ -18,10 +18,13 @@ class PhotoList(wx.ListCtrl):
         self.view = PhotoView(())
         self.on_preview = on_preview
         self.on_selection = on_selection
-        self.InsertColumn(0, TEXT['photo_column'], width=330)
-        self.InsertColumn(1, TEXT['date_column'], width=210)
+        self.InsertColumn(0, TEXT['photo_column'], width=self.FromDIP(330))
+        self.InsertColumn(1, TEXT['date_column'], width=self.FromDIP(210))
         if not self.EnableCheckBoxes():
             raise RuntimeError('Native photo checkboxes are unavailable on this platform.')
+        # Dark GTK and high contrast themes would put light text on the light rows.
+        self.SetBackgroundColour('#ffffff')
+        self.SetTextColour(INK)
         self.SetAlternateRowColour('#f3f6f2')
         self.SetName(TEXT['photo_list_name'])
         self.Bind(wx.EVT_LIST_ITEM_CHECKED, self._checked)
@@ -29,9 +32,6 @@ class PhotoList(wx.ListCtrl):
         self.Bind(wx.EVT_LIST_ITEM_FOCUSED, self._focused)
         self.Bind(wx.EVT_KEY_DOWN, self._key)
         if wx.Platform != '__WXMSW__':
-            # A dark GTK theme stays dark in light mode; keep the text readable on the light rows.
-            self.SetBackgroundColour('#ffffff')
-            self.SetTextColour(INK)
             self.Bind(wx.EVT_LEFT_DOWN, self._range_click)
         self.Bind(wx.EVT_LIST_COL_CLICK, self._sort)
 
@@ -123,7 +123,7 @@ class PhotoPreview(wx.Panel):
         self.bitmap = None
         self.message = TEXT['preview_empty']
         self.SetBackgroundStyle(wx.BG_STYLE_PAINT)
-        self.SetMinSize((240, 230))
+        self.SetMinSize(self.FromDIP(wx.Size(240, 230)))
         self.Bind(wx.EVT_PAINT, self._paint)
         self.Bind(wx.EVT_SIZE, lambda event: self.Refresh())
 

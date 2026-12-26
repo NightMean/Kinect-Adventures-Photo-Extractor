@@ -13,6 +13,9 @@ def create_app():
     """Create the wx application with the light colours that the window is designed for."""
     import wx
 
+    if sys.platform == 'win32':
+        import ctypes
+        ctypes.windll.user32.SetProcessDPIAware()  # Otherwise Windows shows a stretched, blurry window.
     app = wx.App(False)
     app.SetAppName(TEXT['app_title'])
     app.SetAppearance(wx.App.Appearance.Light)
@@ -21,7 +24,9 @@ def create_app():
 
 def launch() -> int:
     identity = app_identity()
-    if len(sys.argv) > 1:
+    # Windows passes a folder that is dropped on the program as its only argument.
+    dropped = Path(sys.argv[1]) if len(sys.argv) == 2 and Path(sys.argv[1]).is_dir() else None
+    if len(sys.argv) > 1 and not dropped:
         parser = argparse.ArgumentParser(description=TEXT['folder_description'])
         parser.add_argument('-V', '--version', action='version', version=identity.version)
         parser.add_argument('--input-folder', required=True, type=Path)
@@ -45,5 +50,7 @@ def launch() -> int:
     app = create_app()
     frame = MainFrame()
     frame.Show()
+    if dropped:
+        frame.load_folder(dropped)
     app.MainLoop()
     return 0

@@ -20,16 +20,24 @@ def _key(entry):
 
 class MainFrame(wx.Frame):
     def __init__(self):
-        super().__init__(None, title=TEXT['app_title'], size=(1120, 760))
+        super().__init__(None, title=TEXT['app_title'])
         self.SetIcons(wx.IconBundle(str(resources.files('kinect_photos').joinpath('assets/app.ico')),
                                    wx.BITMAP_TYPE_ICO))
-        self.SetMinSize((900, 620))
+        # A window taller than the screen would hide its own title bar.
+        screen = wx.Display(max(0, wx.Display.GetFromWindow(self))).GetClientArea().GetSize()
+        def fitted(width, height):
+            size = self.FromDIP(wx.Size(width, height))
+            size.DecTo(screen)
+            return size
+        self.SetMinSize(fitted(900, 620))
+        self.SetSize(fitted(1120, 760))
         self.catalog: PhotoCatalog | None = None
         self.jobs = BackgroundJobs()
         self.busy = False
         self.closing = False
         self.preview_token = 0
-        self.preserved = None
+        self.unticked_root = None
+        self.unticked = set()
         self.report_path = None
         self.last_details = ''
         menu = wx.Menu()
@@ -55,7 +63,10 @@ class MainFrame(wx.Frame):
         layout = wx.BoxSizer(wx.VERTICAL)
         folders = wx.FlexGridSizer(2, 3, 10, 12)
         folders.AddGrowableCol(1)
+        # Windows screen readers name a control after the label created just before it.
+        input_label = wx.StaticText(panel, label=TEXT['input_label'])
         self.input_field = wx.TextCtrl(panel, style=wx.TE_READONLY)
+        output_label = wx.StaticText(panel, label=TEXT['output_label'])
         self.output_field = wx.TextCtrl(panel, style=wx.TE_READONLY)
         self.output_background = self.output_field.GetBackgroundColour()
         self.input_field.SetName(TEXT['input_label'])
@@ -67,24 +78,24 @@ class MainFrame(wx.Frame):
             button.SetMinSize((button_width, -1))
         self.input_button.Bind(wx.EVT_BUTTON, self._choose_input)
         self.output_button.Bind(wx.EVT_BUTTON, self._choose_output)
-        for label, control, button in [(TEXT['input_label'], self.input_field, self.input_button),
-                                       (TEXT['output_label'], self.output_field, self.output_button)]:
-            folders.Add(wx.StaticText(panel, label=label), 0, wx.ALIGN_CENTER_VERTICAL)
+        for label, control, button in [(input_label, self.input_field, self.input_button),
+                                       (output_label, self.output_field, self.output_button)]:
+            folders.Add(label, 0, wx.ALIGN_CENTER_VERTICAL)
             folders.Add(control, 1, wx.EXPAND)
             folders.Add(button, 0, wx.EXPAND)
         layout.Add(folders, 0, wx.EXPAND | wx.BOTTOM, 22)
         columns = wx.BoxSizer(wx.HORIZONTAL)
         left = wx.BoxSizer(wx.VERTICAL)
         list_tools = wx.BoxSizer(wx.HORIZONTAL)
-        self.counts = wx.StaticText(panel, label=TEXT['no_photos_yet'])
-        self.counts.SetFont(panel.GetFont().Bold())
-        list_tools.Add(self.counts, 1, wx.ALIGN_CENTER_VERTICAL)
         self.all_button = wx.Button(panel, label=TEXT['select_all'])
         self.none_button = wx.Button(panel, label=TEXT['deselect_all'])
         self.rescan_button = wx.Button(panel, label=TEXT['rescan'])
         self.all_button.Bind(wx.EVT_BUTTON, lambda event: self.photo_list.select_all(True))
         self.none_button.Bind(wx.EVT_BUTTON, lambda event: self.photo_list.select_all(False))
         self.rescan_button.Bind(wx.EVT_BUTTON, lambda event: self.load_folder(Path(self.input_field.Value)))
+        self.counts = wx.StaticText(panel, label=TEXT['no_photos_yet'])
+        self.counts.SetFont(panel.GetFont().Bold())
+        list_tools.Add(self.counts, 1, wx.ALIGN_CENTER_VERTICAL)
         for button in (self.all_button, self.none_button, self.rescan_button):
             list_tools.Add(button, 0, wx.LEFT, 5)
         left.Add(list_tools, 0, wx.EXPAND | wx.BOTTOM, 10)
@@ -107,10 +118,10 @@ class MainFrame(wx.Frame):
         self.metadata_checkbox = wx.CheckBox(panel, label=TEXT['embed_date_label'])
         self.metadata_checkbox.SetValue(True)
         self.metadata_checkbox.SetToolTip(TEXT['embed_date_tooltip'])
+        self.status = wx.StaticText(panel, label=TEXT['choose_to_scan'])
         self.progress = wx.Gauge(panel, range=1000)
         layout.Add(self.progress, 0, wx.EXPAND | wx.TOP, 18)
         bottom = wx.BoxSizer(wx.HORIZONTAL)
-        self.status = wx.StaticText(panel, label=TEXT['choose_to_scan'])
         bottom.Add(self.status, 1, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 10)
         bottom.Add(self.metadata_checkbox, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
         self.details_button = wx.Button(panel, label=TEXT['details_button'])
@@ -142,6 +153,9 @@ class MainFrame(wx.Frame):
     def set_output(self, path: Path):
         previous = Path(self.output_field.Value).resolve() if self.output_field.Value else None
         output = path.resolve()
+        if self.input_field.Value and output == Path(self.input_field.Value):
+            wx.MessageBox(TEXT['same_folders'], TEXT['error_title'], wx.OK | wx.ICON_WARNING, self)
+            return
         self.output_field.ChangeValue(str(output))
         self.output_field.SetBackgroundColour(self.output_background)
         self.output_field.Refresh()
@@ -154,7 +168,14 @@ class MainFrame(wx.Frame):
         if self.busy:
             return
         root = path.resolve()
-        self.preserved = {_key(self.catalog.photos[i]) for i in self.photo_list.view.checked_indices} if self.catalog and self.catalog.root == root else None
+        if self.output_field.Value and root == Path(self.output_field.Value):
+            wx.MessageBox(TEXT['same_folders'], TEXT['error_title'], wx.OK | wx.ICON_WARNING, self)
+            return
+        if root != self.unticked_root:
+            self.unticked_root, self.unticked = root, set()
+        elif self.catalog:  # A stopped scan has no catalog and keeps the earlier choice.
+            checked = self.photo_list.view.checked_indices
+            self.unticked = {_key(entry) for i, entry in enumerate(self.catalog.photos) if i not in checked}
         self.input_field.ChangeValue(str(root))
         self.catalog = None
         self.photo_list.set_photos(())
@@ -174,7 +195,7 @@ class MainFrame(wx.Frame):
     def _selection_changed(self):
         if hasattr(self, 'photo_list'):
             count = len(self.photo_list.view.photos)
-            self.counts.SetLabel(TEXT['photo_counts'].format(count=count, selected=len(self.photo_list.view.checked_indices)) if count else TEXT['no_photos_yet'])
+            self.counts.SetLabel(TEXT['photo_count_one' if count == 1 else 'photo_counts'].format(count=count, selected=len(self.photo_list.view.checked_indices)) if count else TEXT['no_photos_yet'])
             self._update_actions()
 
     def _set_busy(self, value):
@@ -207,7 +228,7 @@ class MainFrame(wx.Frame):
         entry = self.catalog.photos[index]
         self.preview_panel.show_message(TEXT['preview_loading'])
         self.preview_name.SetLabel(entry.source.path.name)
-        self.preview_name.Wrap(300)
+        self.preview_name.Wrap(self.preview_panel.ClientSize.width)
         self.preview_token = self.jobs.request_preview(entry)
         self.Layout()
 
@@ -269,6 +290,7 @@ class MainFrame(wx.Frame):
             elif result.error:
                 self.last_details = TEXT.get(result.error, TEXT['unexpected_error']) + ('\n' + result.detail if result.detail else '')
                 self.status.SetLabel(TEXT['operation_failed'])
+                self.progress.SetValue(0)
                 wx.MessageBox(self.last_details, TEXT['error_title'], wx.OK | wx.ICON_ERROR, self)
             elif result.kind == 'scan':
                 self._scanned(result.value)
@@ -283,9 +305,13 @@ class MainFrame(wx.Frame):
                     if record.error:
                         self.last_details += '\n' + record.source + ': ' + TEXT.get(record.error, TEXT['file_io_error'])
             self._update_actions()
+            focused = self.photo_list.GetFocusedItem()
+            if result.kind == 'export' and self.preview_panel.bitmap is None and focused >= 0:
+                self._preview(self.photo_list.view.rows[focused])  # The export replaced its request.
         if preview and preview.token == self.preview_token and not self.closing:
             if preview.error:
-                self.preview_panel.show_message(TEXT.get(preview.error, TEXT['preview_unavailable']))
+                key = 'read_error' if preview.error == 'file_io_error' else preview.error
+                self.preview_panel.show_message(TEXT.get(key, TEXT['preview_unavailable']))
                 if preview.detail:
                     self.last_details = preview.detail
                     self._update_actions()
@@ -294,7 +320,7 @@ class MainFrame(wx.Frame):
 
     def _scanned(self, catalog):
         self.catalog = catalog
-        checked = {i for i, entry in enumerate(catalog.photos) if _key(entry) in self.preserved} if self.preserved is not None else None
+        checked = {i for i, entry in enumerate(catalog.photos) if _key(entry) not in self.unticked}
         self.photo_list.set_photos(catalog.photos, checked)
         self.progress.SetValue(1000)
         if catalog.issues or catalog.discovery_issue_count:

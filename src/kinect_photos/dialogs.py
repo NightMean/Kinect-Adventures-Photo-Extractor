@@ -9,7 +9,7 @@ from .identity import app_identity
 
 
 def show_guide(parent):
-    dialog = wx.Dialog(parent, title=TEXT['guide_title'], size=(650, 620), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
+    dialog = wx.Dialog(parent, title=TEXT['guide_title'], size=parent.FromDIP(wx.Size(650, 620)), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
     layout = wx.BoxSizer(wx.VERTICAL)
     body = '\n\n'.join(TEXT[key] for key in ['guide_step1', 'guide_step2', 'guide_step3', 'guide_step4', 'guide_legacy'])
     control = wx.TextCtrl(dialog, value=body, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.BORDER_NONE)
@@ -53,7 +53,7 @@ def show_about(parent):
 
 
 def show_details(parent, text):
-    dialog = wx.Dialog(parent, title=TEXT['details_title'], size=(650, 460), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
+    dialog = wx.Dialog(parent, title=TEXT['details_title'], size=parent.FromDIP(wx.Size(650, 460)), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
     layout = wx.BoxSizer(wx.VERTICAL)
     layout.Add(wx.TextCtrl(dialog, value=text, style=wx.TE_MULTILINE | wx.TE_READONLY), 1, wx.EXPAND | wx.ALL, 16)
     layout.Add(dialog.CreateButtonSizer(wx.OK), 0, wx.ALIGN_RIGHT | wx.ALL, 12)

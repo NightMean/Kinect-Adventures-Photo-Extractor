@@ -200,10 +200,13 @@ def _publish(output: Path, stem: str, extension: str, data: bytes) -> tuple[str,
 
 def _prepare_output(output: Path) -> None:
     """Create the folder and fail at once, not once per photo, if it is not writable."""
-    output.mkdir(parents=True, exist_ok=True)
-    probe = output / f'.kinect-{uuid4().hex}.tmp'
-    probe.open('xb').close()
-    probe.unlink()
+    try:
+        output.mkdir(parents=True, exist_ok=True)
+        probe = output / f'.kinect-{uuid4().hex}.tmp'
+        probe.open('xb').close()
+        probe.unlink()
+    except OSError as exc:
+        raise ValueError('output_not_writable') from exc
 
 
 def _save_photo(output: Path, source_name: str, number: int, photo: Photo, data: bytes,
