@@ -6,7 +6,7 @@ All notable changes to Kinect Adventures Photo Extractor are documented here.
 
 ### Added
 
-- Desktop app on Linux and macOS.
+- Desktop app on Linux and macOS, with ready-made downloads.
 - Dropping a folder on the Windows program opens it in the app.
 - Names for screen readers.
 

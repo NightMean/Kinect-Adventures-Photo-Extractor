@@ -1,13 +1,16 @@
-"""Build the standalone Windows GUI without requiring an environment for users."""
+"""Build the desktop app for this computer's system, ready to use without Python."""
 
 import argparse
 from importlib.metadata import version
 import os
 from pathlib import Path
+import platform
 import subprocess
 import sys
+import tarfile
 
 EXECUTABLE_NAME = 'KA_Photo_Extractor'
+APP_NAME = 'Kinect Adventures Photo Extractor.app'
 
 
 def build_icon(root: Path) -> None:
@@ -25,20 +28,39 @@ def build_icon(root: Path) -> None:
     image.save(assets / 'app.ico', sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])
 
 
+def package(built: Path, destination: Path) -> Path:
+    """Move the program to its download file. Archives keep it executable on Linux and macOS."""
+    destination.mkdir(parents=True, exist_ok=True)
+    if sys.platform == 'win32':
+        target = destination / f'{EXECUTABLE_NAME}.exe'
+        os.replace(built / target.name, target)
+    elif sys.platform == 'darwin':
+        processor = 'Apple' if platform.machine() == 'arm64' else 'Intel'
+        target = destination / f'{EXECUTABLE_NAME}_macOS_{processor}.zip'
+        target.unlink(missing_ok=True)
+        subprocess.run(['ditto', '-c', '-k', '--keepParent', str(built / APP_NAME), str(target)],
+                       check=True, timeout=120)
+    else:
+        target = destination / f'{EXECUTABLE_NAME}_Linux.tar.gz'
+        with tarfile.open(target, 'w:gz') as archive:
+            archive.add(built / EXECUTABLE_NAME, EXECUTABLE_NAME,
+                        filter=lambda item: item.replace(uid=0, gid=0, uname='', gname='', deep=False))
+    return target
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('-V', '--version', action='version',
                         version=version('kinect-adventures-photo-extractor'))
     parser.parse_args()
-    if os.name != 'nt':
-        parser.error('Build the Windows executable on Windows.')
     root = Path(__file__).resolve().parent.parent
-    build_icon(root)
+    if sys.platform == 'win32':
+        build_icon(root)
     logs = root / 'build'
     logs.mkdir(exist_ok=True)
-    log = logs / 'windows-build.log'
-    command = [sys.executable, '-m', 'PyInstaller', '--noconfirm',
-               '--distpath', str(root / 'build' / 'windows-dist'),
+    log = logs / 'app-build.log'
+    built = root / 'build' / 'app-dist'
+    command = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--distpath', str(built),
                '--workpath', str(root / 'build' / 'pyinstaller'), str(root / 'KinectPhotos.spec')]
     try:
         with log.open('w', encoding='utf-8') as output:
@@ -50,19 +72,12 @@ def main() -> int:
     if result.returncode:
         print(f'Build failed ({result.returncode}). Log: {log}', file=sys.stderr)
         return result.returncode
-    destination = root / 'dist' / 'desktop' / f'{EXECUTABLE_NAME}.exe'
-    destination.parent.mkdir(parents=True, exist_ok=True)
     try:
-        os.replace(root / 'build' / 'windows-dist' / f'{EXECUTABLE_NAME}.exe', destination)
-    except OSError as exc:
-        print(f'Cannot replace the executable. Close the app and retry. {exc}', file=sys.stderr)
+        target = package(built, root / 'dist' / 'desktop')
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f'Cannot write the download file. Close the app and retry. {exc}', file=sys.stderr)
         return 1
-    previous_name = destination.with_name('KinectPhotos.exe')
-    try:
-        previous_name.unlink(missing_ok=True)
-    except OSError as exc:
-        print(f'Warning: could not remove the previous executable {previous_name}: {exc}', file=sys.stderr)
-    print(f'Built {destination}')
+    print(f'Built {target}')
     print(f'Build log: {log}')
     return 0
 

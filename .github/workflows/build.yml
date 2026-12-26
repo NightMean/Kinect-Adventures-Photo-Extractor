@@ -1,0 +1,52 @@
+name: Build apps
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+          - os: ubuntu-24.04
+            name: Linux
+          - os: macos-latest
+            name: macOS-Apple
+          - os: macos-15-intel
+            name: macOS-Intel
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-3-0 libsdl2-2.0-0 libnotify4 libcurl4 libxtst6 libsm6 xvfb xauth
+          echo "DISPLAY_RUN=xvfb-run -a" >> "$GITHUB_ENV"
+      - run: python -m pip install -e ".[build]"
+      - run: $DISPLAY_RUN python -m unittest discover -s tests -v
+      - run: python tools/build_app.py
+      - name: Exercise the packaged app
+        run: |
+          mkdir -p .scratch/app .scratch/input/nested
+          case "$RUNNER_OS" in
+            Windows) app=dist/desktop/KA_Photo_Extractor.exe ;;
+            Linux) tar -xzf dist/desktop/*.tar.gz -C .scratch/app; app=.scratch/app/KA_Photo_Extractor ;;
+            macOS) ditto -x -k dist/desktop/*.zip .scratch/app; app=".scratch/app/Kinect Adventures Photo Extractor.app/Contents/MacOS/KA_Photo_Extractor" ;;
+          esac
+          python -c "from pathlib import Path; import json,base64; Path('.scratch/input/nested/PM9_demo').write_bytes(base64.b64decode(json.loads(Path('tests/fixtures.json').read_text())[0]['data']))"
+          "$app" --input-folder .scratch/input --output-folder .scratch/output
+          python -c "from pathlib import Path; import json,base64; assert Path('.scratch/output/PM9_demo.jpg').read_bytes()==base64.b64decode(json.loads(Path('tests/fixtures.json').read_text())[0]['data'])"
+          $DISPLAY_RUN "$app" &
+          sleep 15
+          kill -0 $! # The window must still be open.
+          kill $!
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KA-Photo-Extractor-${{ matrix.name }}
+          path: dist/desktop/*

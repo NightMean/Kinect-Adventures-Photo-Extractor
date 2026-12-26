@@ -48,39 +48,49 @@ Download [`KA_Photo_Extractor.exe` from the latest release](https://github.com/N
 
 ### Linux app
 
-Requires a 64-bit Intel or AMD PC with Ubuntu 24.04 or newer. Install the app once:
+Download [`KA_Photo_Extractor_Linux.tar.gz`](https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/releases/latest/download/KA_Photo_Extractor_Linux.tar.gz).
+It needs a 64-bit Intel or AMD PC with Ubuntu 24.04, Debian 13, a current Fedora,
+or a similar newer system.
+
+Extract the archive, start `KA_Photo_Extractor`, and follow the same steps as in
+the Windows app. In a terminal:
 
 ```sh
-sudo apt install python3-venv libgtk-3-0 libsdl2-2.0-0 libnotify4 libcurl4 libxtst6
-python3 -m venv ~/kinect-photos
-~/kinect-photos/bin/pip install "kinect-adventures-photo-extractor[gui] @ https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/archive/refs/heads/main.zip"
-```
-
-Then start it and follow the same steps as in the Windows app:
-
-```sh
-~/kinect-photos/bin/kinect-photos-gui
-```
-
-To update the app later:
-
-```sh
-~/kinect-photos/bin/pip install --force-reinstall --no-deps "kinect-adventures-photo-extractor[gui] @ https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/archive/refs/heads/main.zip"
+tar -xzf KA_Photo_Extractor_Linux.tar.gz
+./KA_Photo_Extractor
 ```
 
 ### macOS app
 
-Requires Python 3.11 or newer from [python.org](https://www.python.org/downloads/macos/).
-Open Terminal and install the app once:
+Download the file for your Mac. **Apple menu → About This Mac** shows which chip or
+processor it has.
+
+- Apple chip: [`KA_Photo_Extractor_macOS_Apple.zip`](https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/releases/latest/download/KA_Photo_Extractor_macOS_Apple.zip)
+- Intel processor: [`KA_Photo_Extractor_macOS_Intel.zip`](https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/releases/latest/download/KA_Photo_Extractor_macOS_Intel.zip)
+
+Open the ZIP file and move the app to **Applications**. The app is not registered with
+Apple, so macOS blocks it the first time:
+
+- **macOS 15 or newer:** open the app and close the message. Then go to **System
+  Settings → Privacy & Security** and click **Open Anyway**.
+- **macOS 14 or older:** right-click the app, choose **Open**, and click **Open** again.
+
+Then follow the same steps as in the Windows app.
+
+### Install with Python instead
+
+This also works on Linux and macOS when the downloads do not suit your system. It
+requires Python 3.11 or newer. On Ubuntu, install these packages first:
+
+```sh
+sudo apt install python3-venv libgtk-3-0 libsdl2-2.0-0 libnotify4 libcurl4 libxtst6 libsm6
+```
+
+Install the app and start it:
 
 ```sh
 python3 -m venv ~/kinect-photos
 ~/kinect-photos/bin/pip install "kinect-adventures-photo-extractor[gui] @ https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/archive/refs/heads/main.zip"
-```
-
-Then start it and follow the same steps as in the Windows app:
-
-```sh
 ~/kinect-photos/bin/kinect-photos-gui
 ```
 
@@ -92,7 +102,7 @@ To update the app later:
 
 ### Python CLI (Linux or terminal)
 
-Requires Python 3.10+. The Linux and macOS apps above already include the CLI. To
+Requires Python 3.10+. The Python installation above already includes the CLI. To
 install only the CLI on Linux or macOS (Ubuntu needs `sudo apt install python3-venv` first):
 
 ```sh
@@ -163,7 +173,7 @@ These steps are also available in the app under **Help → Export guide**.
 ### Run the GUI from Python source
 
 Requires Python 3.10+ on Windows, or 3.11+ on Linux and macOS. Linux also needs the
-`apt` packages from [Linux app](#linux-app). From the repository root:
+`apt` packages from [Install with Python instead](#install-with-python-instead). From the repository root:
 
 ```sh
 python3 -m venv .venv
@@ -198,8 +208,9 @@ The same environment also runs the CLI, for example on Linux and macOS:
   may reflect when files were copied to a backup.
 - Preview decoding is optional. A photo that cannot be previewed may still be
   recoverable as a complete JPEG.
-- Only Windows has a ready-made download. The Linux app is tested on Ubuntu
-  24.04, and the macOS app on macOS 13 with an Intel processor.
+- The Linux app is tested on Ubuntu 24.04 and 26.04, Debian 13, and Fedora 45. The
+  macOS app is tested on macOS 13 with an Intel processor and, automatically, on a
+  current macOS with an Apple chip.
 
 ## Contributing
 
@@ -210,15 +221,15 @@ for bugs and questions, and submit changes through
 [GitHub Pull Requests](https://github.com/NightMean/kinect-adventures-photo-extractor/pulls).
 
 From the repository root, install the build dependencies, run the tests, and
-build the Windows app with:
+build the app for your system with:
 
 ```sh
 python -m pip install -e ".[build]"
 python -m unittest discover -s tests -v
-python tools/build_windows.py
+python tools/build_app.py
 ```
 
-The executable is written to `dist/desktop/KA_Photo_Extractor.exe`.
+The download file is written to `dist/desktop`.
 
 ## Support this project
 
