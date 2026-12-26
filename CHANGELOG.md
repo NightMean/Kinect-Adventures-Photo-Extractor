@@ -2,6 +2,30 @@
 
 All notable changes to Kinect Adventures Photo Extractor are documented here.
 
+## [Unreleased]
+
+### Added
+
+- Desktop app on Linux and macOS.
+- Dropping a folder on the Windows program opens it in the app.
+- Names for screen readers.
+
+### Changed
+
+- The CLI takes only Kinect Adventures photo files from folders. It reports files
+  it cannot read and damaged images, and creates no ZIP when there are no photos.
+- Rescan selects new photos and keeps your other choices.
+
+### Fixed
+
+- The Windows app no longer hangs when it cannot write to the export folder.
+- The window fits small screens and is sharp on high-resolution screens.
+- Saving works on FAT and exFAT drives on Linux and macOS.
+- One photo with damaged date information no longer stops the other photos in the
+  same save file.
+- Files in OneDrive folders are not mistaken for links.
+- Choosing the photo folder as the export folder no longer empties the list.
+
 ## [1.0.0] - 2026-10-23
 
 First stable release.

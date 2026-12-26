@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "kinect-adventures-photo-extractor"
 version = "1.0.0"
 description = "Recover embedded Kinect Adventures JPEG photos locally"
 requires-python = ">=3.10"
-license = {text = "MIT"}
+license = "MIT"
 
 [project.optional-dependencies]
 gui = ["wxPython>=4.3,<5", "Pillow>=10,<14"]

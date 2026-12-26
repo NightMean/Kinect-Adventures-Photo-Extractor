@@ -19,8 +19,8 @@ exported Xbox folder and extract selected images as ordinary JPG files.
 
 - Automatically searches the selected folder and its subfolders for Kinect
   Adventures photo saves.
-- Embeds a valid date from a `PM9_*` filename into JPEG EXIF by default, without
-  recompressing the image. Uncheck **Embed photo date** to preserve the original
+- The app embeds a valid date from a `PM9_*` filename into JPEG EXIF by default,
+  without recompressing the image. Uncheck **Embed photo date** to preserve the original
   JPEG bytes.
 - Keeps existing photos and source files unchanged; identical exports are
   skipped on reruns.
@@ -62,6 +62,12 @@ Then start it and follow the same steps as in the Windows app:
 ~/kinect-photos/bin/kinect-photos-gui
 ```
 
+To update the app later:
+
+```sh
+~/kinect-photos/bin/pip install --force-reinstall --no-deps "kinect-adventures-photo-extractor[gui] @ https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/archive/refs/heads/main.zip"
+```
+
 ### macOS app
 
 Requires Python 3.11 or newer from [python.org](https://www.python.org/downloads/macos/).
@@ -78,16 +84,34 @@ Then start it and follow the same steps as in the Windows app:
 ~/kinect-photos/bin/kinect-photos-gui
 ```
 
-### Python CLI (Linux or terminal)
-
-Requires Python 3.10+ and Git. Install the CLI directly from GitHub:
+To update the app later:
 
 ```sh
-python -m pip install git+https://github.com/NightMean/kinect-adventures-photo-extractor.git
-kinect-photos "/path/to/Content" --recursive --output photos.zip
+~/kinect-photos/bin/pip install --force-reinstall --no-deps "kinect-adventures-photo-extractor[gui] @ https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/archive/refs/heads/main.zip"
 ```
 
-The CLI extracts recovered photos into a ZIP archive.
+### Python CLI (Linux or terminal)
+
+Requires Python 3.10+. The Linux and macOS apps above already include the CLI. To
+install only the CLI on Linux or macOS (Ubuntu needs `sudo apt install python3-venv` first):
+
+```sh
+python3 -m venv ~/kinect-photos
+~/kinect-photos/bin/pip install "kinect-adventures-photo-extractor @ https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/archive/refs/heads/main.zip"
+```
+
+On Windows:
+
+```powershell
+python -m pip install "kinect-adventures-photo-extractor @ https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/archive/refs/heads/main.zip"
+```
+
+The CLI extracts the original photos into a ZIP archive, without adding dates to
+them. On Windows, the command is just `kinect-photos`.
+
+```sh
+~/kinect-photos/bin/kinect-photos "/path/to/Content" --recursive --output photos.zip
+```
 
 <details>
 <summary>CLI arguments and options (<code>--help</code>)</summary>
@@ -96,7 +120,7 @@ The CLI extracts recovered photos into a ZIP archive.
 | --- | --- |
 | `inputs` | One or more exported photo files or directories. Directories are scanned when `--recursive` is set. |
 | `-o`, `--output ZIP` | Required destination ZIP. Existing files are never overwritten. |
-| `-r`, `--recursive` | Include files in input directories and their subdirectories. |
+| `-r`, `--recursive` | Find Kinect Adventures photo files in input directories and their subdirectories. |
 | `-V`, `--version` | Show the program version and exit. |
 | `-h`, `--help` | Show command-line help and exit. |
 
@@ -138,18 +162,27 @@ These steps are also available in the app under **Help → Export guide**.
 
 ### Run the GUI from Python source
 
-Requires Python 3.10+, wxPython, and Pillow. From the repository root:
+Requires Python 3.10+ on Windows, or 3.11+ on Linux and macOS. Linux also needs the
+`apt` packages from [Linux app](#linux-app). From the repository root:
 
 ```sh
-python -m pip install -r requirements.txt
-python KinectPhotos.pyw
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python KinectPhotos.pyw
 ```
 
-For the optional ZIP command-line extractor:
+On Windows:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python KinectPhotos.pyw
+```
+
+The same environment also runs the CLI, for example on Linux and macOS:
 
 ```sh
-python -m kinect_photos path/to/exported/Content --recursive -o photos.zip
-python -m kinect_photos --help
+.venv/bin/python -m kinect_photos --help
 ```
 
 ## Limitations
