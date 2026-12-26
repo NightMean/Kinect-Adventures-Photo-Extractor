@@ -34,7 +34,8 @@ exported Xbox folder and extract selected images as ordinary JPG files.
 
 ### Windows app
 
-Download [`KA_Photo_Extractor.exe` from the latest release](https://github.com/NightMean/kinect-adventures-photo-extractor/releases/latest).
+Download the file that ends with `Windows.exe` from the
+[latest release](https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/releases/latest) and open it.
 
 1. Click **Open Kinect Adventures files…** and choose the main folder containing
    your exported Xbox files. The app searches subfolders automatically.
@@ -49,27 +50,51 @@ Download [`KA_Photo_Extractor.exe` from the latest release](https://github.com/N
 
 ### Linux app
 
-Download [`KA_Photo_Extractor_Linux.tar.gz`](https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/releases/latest/download/KA_Photo_Extractor_Linux.tar.gz).
-It needs a 64-bit Intel or AMD PC with Ubuntu 24.04, Debian 13, a current Fedora,
-or a similar newer system.
+The app needs a 64-bit Intel or AMD PC with Ubuntu 24.04, Debian 13, a current
+Fedora, openSUSE Tumbleweed, or a similar newer system. Download the file for your
+system from the [latest release](https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/releases/latest).
 
-Extract the archive, start `KA_Photo_Extractor`, and follow the same steps as in
-the Windows app. In a terminal:
+**Ubuntu, Debian, and similar systems:** download the file that ends with `Linux.deb` and
+install it from the folder with the download:
 
 ```sh
-tar -xzf KA_Photo_Extractor_Linux.tar.gz
+sudo apt install ./KA_Photo_Extractor_*_Linux.deb
+```
+
+**Fedora:** download the file that ends with `Linux.rpm` and install it:
+
+```sh
+sudo dnf install ./KA_Photo_Extractor_*_Linux.rpm
+```
+
+**openSUSE:** download the same file. The package is not signed, so the command allows that:
+
+```sh
+sudo zypper install --allow-unsigned-rpm ./KA_Photo_Extractor_*_Linux.rpm
+```
+
+**Other systems, or without installing:** download the file that ends with `Linux.tar.gz`.
+It needs GTK 3, which most desktops already have:
+
+```sh
+tar -xzf KA_Photo_Extractor_*_Linux.tar.gz
 ./KA_Photo_Extractor
 ```
 
+After an installation, open **Kinect Adventures Photo Extractor** from the applications
+menu. Then follow the same steps as in the Windows app. The package is called
+`ka-photo-extractor` when you want to remove it.
+
 ### macOS app
 
-Download the file for your Mac. **Apple menu → About This Mac** shows which chip or
-processor it has.
+Download the file for your Mac from the
+[latest release](https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/releases/latest).
+**Apple menu → About This Mac** shows which chip or processor it has.
 
-- Apple chip: [`KA_Photo_Extractor_macOS_Apple.zip`](https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/releases/latest/download/KA_Photo_Extractor_macOS_Apple.zip)
-- Intel processor: [`KA_Photo_Extractor_macOS_Intel.zip`](https://github.com/NightMean/Kinect-Adventures-Photo-Extractor/releases/latest/download/KA_Photo_Extractor_macOS_Intel.zip)
+- Apple chip: the file that ends with `macOS_Apple.dmg`
+- Intel processor: the file that ends with `macOS_Intel.dmg`
 
-Open the ZIP file and move the app to **Applications**. The app is not registered with
+Open the file and drag the app to **Applications**. The app is not registered with
 Apple, so macOS blocks it the first time:
 
 - **macOS 15 or newer:** open the app and close the message. Then go to **System
@@ -209,9 +234,9 @@ The same environment also runs the CLI, for example on Linux and macOS:
   may reflect when files were copied to a backup.
 - Preview decoding is optional. A photo that cannot be previewed may still be
   recoverable as a complete JPEG.
-- The Linux app is tested on Ubuntu 24.04 and 26.04, Debian 13, and Fedora 45. The
-  macOS app is tested on macOS 13 with an Intel processor and, automatically, on a
-  current macOS with an Apple chip.
+- The Linux app is tested on Ubuntu 24.04 and 26.04, Debian 13, Fedora 45, openSUSE
+  Tumbleweed, and Arch Linux. The macOS app is tested on macOS 13 with an Intel processor and,
+  automatically, on a current macOS with an Apple chip.
 
 ## Contributing
 
@@ -230,7 +255,7 @@ python -m unittest discover -s tests -v
 python tools/build_app.py
 ```
 
-The download file is written to `dist/desktop`.
+The download files are written to `dist/desktop`.
 
 ## Support this project
 
