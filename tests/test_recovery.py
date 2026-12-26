@@ -1,6 +1,8 @@
 import base64
 from dataclasses import asdict
+import errno
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -99,6 +101,19 @@ class RecoveryTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 _publish(self.output, 'test', '.jpg', JPEG)
         self.assertEqual(list(self.output.iterdir()), [])
+
+    @unittest.skipIf(os.name == 'nt', 'Windows does not use hard links here')
+    def test_drive_without_hard_links_saves_and_preserves_files(self):
+        self.output.mkdir()
+        (self.output / 'test.jpg').write_bytes(b'precious existing file')
+        with patch('kinect_photos.recovery.os.link', side_effect=OSError(errno.EPERM, 'no hard links')):
+            self.assertEqual(_publish(self.output, 'test', '.jpg', JPEG), ('test_2.jpg', True))
+            self.assertEqual(_publish(self.output, 'test', '.jpg', JPEG), ('test_2.jpg', False))
+            with patch('kinect_photos.recovery.os.replace', side_effect=OSError('disk failure')):
+                with self.assertRaises(OSError):
+                    _publish(self.output, 'other', '.jpg', JPEG)
+        self.assertEqual({p.name: p.read_bytes() for p in self.output.iterdir()},
+                         {'test.jpg': b'precious existing file', 'test_2.jpg': JPEG})
 
     def test_partial_file_error_keeps_good_photos_and_report(self):
         self.write('PM9_good', JPEG)

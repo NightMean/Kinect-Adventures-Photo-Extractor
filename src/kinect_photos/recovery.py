@@ -2,6 +2,7 @@
 
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+import errno
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,8 @@ TITLE_ID = bytes.fromhex('4d5308ed')
 HEADER_SIZE = 0x364
 MAX_CANDIDATES = 20_000
 MAX_ISSUES = 200
+# FAT and exFAT drives have no hard links; Linux and macOS report that differently.
+NO_HARD_LINKS = {errno.EPERM, errno.ENOTSUP, errno.EOPNOTSUPP, errno.ENOSYS}
 
 
 class OperationCancelled(Exception):
@@ -132,11 +135,34 @@ def _safe_stem(name: str) -> str:
     return stem
 
 
+def _move_exclusively(temp: Path, path: Path) -> None:
+    """Give a complete file its final name; raise FileExistsError if that is taken.
+
+    Windows rename is exclusive. POSIX rename overwrites, so POSIX uses a hard
+    link. Without hard links, an empty file reserves the name and is replaced.
+    """
+    if os.name == 'nt':
+        os.rename(temp, path)
+        return
+    try:
+        os.link(temp, path)
+        return
+    except OSError as exc:
+        if exc.errno not in NO_HARD_LINKS:
+            raise
+    path.open('xb').close()
+    try:
+        os.replace(temp, path)
+    except OSError:
+        path.unlink(missing_ok=True)
+        raise
+
+
 def _publish(output: Path, stem: str, extension: str, data: bytes) -> tuple[str, bool]:
     """Publish a fully written file exclusively; never replace an existing file.
 
-    Windows rename is exclusive. POSIX rename overwrites, so POSIX uses an
-    exclusive hard link. Force-quit may leave .kinect-*.tmp, never a partial JPG.
+    Force-quit may leave .kinect-*.tmp or, on drives without hard links, an
+    empty file; never a partial JPG.
     """
     temp: Path | None = None
     try:
@@ -157,10 +183,7 @@ def _publish(output: Path, stem: str, extension: str, data: bytes) -> tuple[str,
                     stream.flush()
                     os.fsync(stream.fileno())
             try:
-                if os.name == 'nt':
-                    os.rename(temp, path)
-                else:
-                    os.link(temp, path)
+                _move_exclusively(temp, path)
                 return path.name, True
             except FileExistsError:
                 continue
