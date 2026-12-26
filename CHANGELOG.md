@@ -2,7 +2,7 @@
 
 All notable changes to Kinect Adventures Photo Extractor are documented here.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-26
 
 ### Added
 
