@@ -6,7 +6,6 @@
   <div>
     <a href="https://github.com/NightMean/kinect-adventures-photo-extractor/releases/latest"><img src="https://img.shields.io/github/v/release/NightMean/kinect-adventures-photo-extractor?style=flat" alt="GitHub Release" /></a>
     <a href="https://github.com/NightMean/kinect-adventures-photo-extractor/releases"><img src="https://img.shields.io/github/downloads/NightMean/kinect-adventures-photo-extractor/total?style=flat" alt="Downloads" /></a>
-    <a href="https://www.buymeacoffee.com/nightmean"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/NightMean/kinect-adventures-photo-extractor?style=flat" alt="License" /></a>
   </div>
 </div>
@@ -156,15 +155,13 @@ python tools/build_windows.py
 
 The executable is written to `dist/desktop/KA_Photo_Extractor.exe`.
 
-## Support the project
+## Support this project
 
-If this tool helped recover your photos, you can support its continued development:
-
-<p align="center">
-  <a href="https://github.com/sponsors/NightMean"><img src="https://img.shields.io/badge/Sponsor-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors" /></a>&nbsp;
-  <a href="https://www.buymeacoffee.com/nightmean"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee" /></a>&nbsp;
-  <a href="https://ko-fi.com/nightmean"><img src="https://img.shields.io/badge/Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="Ko-fi" /></a>
-</p>
+<p align="center"><sub><sub>
+  <a href="https://github.com/sponsors/NightMean"><img src="https://raw.githubusercontent.com/NightMean/NightMean/main/assets/sponsors/sponsor-github.png" width="184" height="37" alt="Sponsor NightMean on GitHub"></a>
+  <a href="https://www.buymeacoffee.com/nightmean"><img src="https://raw.githubusercontent.com/NightMean/NightMean/main/assets/sponsors/sponsor-buy-me-a-coffee.png" width="132" height="37" alt="Buy me a coffee"></a>
+  <a href="https://ko-fi.com/nightmean"><img src="https://raw.githubusercontent.com/NightMean/NightMean/main/assets/sponsors/sponsor-ko-fi.png" width="184" height="37" alt="Support me on Ko-fi"></a>
+</sub></sub></p>
 
 ## License
 
