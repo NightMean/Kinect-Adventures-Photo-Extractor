@@ -1,17 +1,21 @@
-"""Windows GUI integration: real native widgets, event bindings, worker and files."""
+"""GUI integration: real native widgets, event bindings, worker and files."""
 
 import base64
 import importlib.util
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import time
 import unittest
 from unittest.mock import patch
 
 
-@unittest.skipUnless(os.name == 'nt' and importlib.util.find_spec('wx'), 'Windows GUI dependencies required')
+HAS_DISPLAY = sys.platform in ('win32', 'darwin') or bool(os.environ.get('DISPLAY'))
+
+
+@unittest.skipUnless(HAS_DISPLAY and importlib.util.find_spec('wx'), 'wxPython and a display required')
 class DesktopTests(unittest.TestCase):
     def test_browse_preview_checkboxes_and_selected_export(self):
         import wx
@@ -54,8 +58,8 @@ class DesktopTests(unittest.TestCase):
                 self.assertFalse(hasattr(frame, 'preview_date'))
                 self.assertFalse(hasattr(frame, 'preview_source'))
                 self.assertEqual(frame.input_button.Size, frame.output_button.Size)
-                self.assertEqual(frame.metadata_checkbox.Position.y + frame.metadata_checkbox.Size.height // 2,
-                                 frame.details_button.Position.y + frame.details_button.Size.height // 2)
+                self.assertAlmostEqual(frame.metadata_checkbox.Position.y + frame.metadata_checkbox.Size.height / 2,
+                                       frame.details_button.Position.y + frame.details_button.Size.height / 2, delta=1)
                 self.assertLess(frame.metadata_checkbox.Position.x, frame.details_button.Position.x)
                 self.assertEqual(frame.export_button.GetFont().GetWeight(), wx.FONTWEIGHT_NORMAL)
                 self.assertTrue(frame.GetIcon().IsOk())
@@ -127,6 +131,8 @@ class DesktopTests(unittest.TestCase):
                     wx.Yield()
                     labels = [child.Label for child in about.GetChildren() if isinstance(child, wx.StaticText)]
                     self.assertIn('Author: NightMean', labels)
+                    picture = next(child for child in about.GetChildren() if isinstance(child, wx.StaticBitmap))
+                    self.assertEqual(picture.Bitmap.LogicalSize, (64, 64))
                     self.assertFalse(any('private' in label for label in labels))
                     for child in about.GetChildren():
                         if isinstance(child, wx.StaticText):

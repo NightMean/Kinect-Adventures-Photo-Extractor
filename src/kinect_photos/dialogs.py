@@ -26,7 +26,9 @@ class AboutDialog(wx.Dialog):
         super().__init__(parent, title=TEXT['about_title'])
         identity = app_identity()
         layout = wx.BoxSizer(wx.VERTICAL)
-        icon = wx.Icon(str(resources.files('kinect_photos').joinpath('assets/app.ico')), wx.BITMAP_TYPE_ICO, 64, 64)
+        # GTK ignores the size requested from wx.Icon; the bundle picks the 64px image.
+        icon = wx.IconBundle(str(resources.files('kinect_photos').joinpath('assets/app.ico')),
+                             wx.BITMAP_TYPE_ICO).GetIcon((64, 64))
         self.SetIcon(icon)
         bitmap = wx.Bitmap()
         bitmap.CopyFromIcon(icon)

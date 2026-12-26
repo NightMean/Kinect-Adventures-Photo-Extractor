@@ -46,6 +46,22 @@ Download [`KA_Photo_Extractor.exe` from the latest release](https://github.com/N
 > The app writes a `recovery-report.json` beside the exported photos. It
 > contains relative source filenames and recovery results.
 
+### Linux app
+
+Requires a 64-bit Intel or AMD PC with Ubuntu 24.04 or newer. Install the app once:
+
+```sh
+sudo apt install git python3-venv libgtk-3-0 libsdl2-2.0-0 libnotify4 libcurl4 libxtst6
+python3 -m venv ~/kinect-photos
+~/kinect-photos/bin/pip install "kinect-adventures-photo-extractor[gui] @ git+https://github.com/NightMean/Kinect-Adventures-Photo-Extractor.git"
+```
+
+Then start it and follow the same steps as in the Windows app:
+
+```sh
+~/kinect-photos/bin/kinect-photos-gui
+```
+
 ### Python CLI (Linux or terminal)
 
 Requires Python 3.10+ and Git. Install the CLI directly from GitHub:
@@ -133,8 +149,8 @@ python -m kinect_photos --help
   may reflect when files were copied to a backup.
 - Preview decoding is optional. A photo that cannot be previewed may still be
   recoverable as a complete JPEG.
-- The GUI is packaged and supported on Windows. Linux and macOS GUI launch have
-  not been verified.
+- Only Windows has a ready-made download. The Linux app is tested on Ubuntu
+  24.04. The macOS app has not been verified.
 
 ## Contributing
 
