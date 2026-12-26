@@ -6,6 +6,7 @@
   <div>
     <a href="https://github.com/NightMean/kinect-adventures-photo-extractor/releases/latest"><img src="https://img.shields.io/github/v/release/NightMean/kinect-adventures-photo-extractor?style=flat" alt="GitHub Release" /></a>
     <a href="https://github.com/NightMean/kinect-adventures-photo-extractor/releases"><img src="https://img.shields.io/github/downloads/NightMean/kinect-adventures-photo-extractor/total?style=flat" alt="Downloads" /></a>
+    <a href="#how-to-use"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-blue?style=flat" alt="Platforms: Windows, Linux and macOS" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/NightMean/kinect-adventures-photo-extractor?style=flat" alt="License" /></a>
   </div>
 </div>
